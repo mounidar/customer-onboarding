@@ -137,6 +137,15 @@ public class OnboardingDbContext(DbContextOptions<OnboardingDbContext> options)
             .Property(customer => customer.Status)
             .HasConversion<string>()
             .HasMaxLength(20);
+
+        // SQLite doesn't remember that dates are UTC, so mark them as UTC when
+        // reading. Otherwise the API sends them without "Z" and browsers treat
+        // them as local time.
+        modelBuilder.Entity<Customer>()
+            .Property(customer => customer.CreatedAt)
+            .HasConversion(
+                value => value,
+                value => DateTime.SpecifyKind(value, DateTimeKind.Utc));
     }
 }
 
