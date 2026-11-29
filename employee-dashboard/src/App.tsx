@@ -50,7 +50,12 @@ function App() {
       })
 
       if (!response.ok) {
-        throw new Error('Could not add customer.')
+        // Show the API's explanation when it sends one.
+        const body: { message?: string } | null = await response
+          .json()
+          .catch(() => null)
+        setError(body?.message ?? 'Could not add customer. Check the API and try again.')
+        return
       }
 
       const created: Customer = await response.json()
@@ -127,7 +132,7 @@ function App() {
       </label>
       <h2>Customers</h2>
       {visibleCustomers.length === 0 ? (
-        <p>No customers yet.</p>
+        <p>{customers.length === 0 ? 'No customers yet.' : 'No companies match your search.'}</p>
       ) : (
         <ul>
           {visibleCustomers.map((customer) => (
