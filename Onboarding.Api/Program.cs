@@ -1,3 +1,4 @@
+using System.Net.Mail;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 
@@ -58,10 +59,34 @@ app.MapPost("/api/customers", async (
         });
     }
 
+    var name = request.Name.Trim();
+    var email = request.Email.Trim();
+
+    // Require a plain address such as "person@company.com".
+    if (!MailAddress.TryCreate(email, out var address) ||
+        address.Address != email ||
+        !address.Host.Contains('.'))
+    {
+        return Results.BadRequest(new
+        {
+            message = "Enter a valid email address."
+        });
+    }
+
+    // Compare without regard to letter case, so "A@x.com" matches "a@x.com".
+    var normalizedEmail = email.ToLower();
+    if (await db.Customers.AnyAsync(c => c.Email.ToLower() == normalizedEmail))
+    {
+        return Results.Conflict(new
+        {
+            message = "A customer with this email already exists."
+        });
+    }
+
     var customer = new Customer
     {
-        Name = request.Name.Trim(),
-        Email = request.Email.Trim(),
+        Name = name,
+        Email = email,
         Status = OnboardingStatus.New,
         CreatedAt = DateTime.UtcNow
     };
